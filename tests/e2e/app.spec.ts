@@ -1,0 +1,94 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { encodeWav, synthClicks } from '../helpers/synth'
+
+const SHOTS = 'test-results/screens'
+
+async function launch(dataDir: string): Promise<{ app: ElectronApplication; win: Page }> {
+  const app = await electron.launch({ args: ['.'], env: { ...process.env, BEATMAPS_DATA_DIR: dataDir } })
+  const win = await app.firstWindow()
+  await win.setViewportSize({ width: 1440, height: 900 })
+  return { app, win }
+}
+
+test('flujo completo: importar, detectar BPM, editar, cuenta regresiva y persistencia', async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'bpc-e2e-'))
+  // Canción sintética: 100 BPM, la música empieza en 2,0 s.
+  const { samples, sampleRate } = synthClicks({ bpm: 100, startMs: 2000, durationS: 45, accentEvery: 4 })
+  for (let i = Math.floor(2 * sampleRate); i < samples.length; i++) samples[i] += 0.12 * Math.sin((2 * Math.PI * 110 * i) / sampleRate) * (0.6 + 0.4 * Math.sin(i / sampleRate))
+  const wav = join(dataDir, 'Grupo Andino - Cover de prueba.wav')
+  await writeFile(wav, encodeWav(samples, sampleRate))
+
+  let { app, win } = await launch(dataDir)
+  try {
+    await expect(win.getByText('Tu biblioteca está vacía')).toBeVisible()
+    await win.screenshot({ path: `${SHOTS}/01-biblioteca-vacia.png` })
+
+    // Importar (se reemplaza el diálogo del sistema por la ruta del archivo de prueba)
+    await app.evaluate(({ dialog }, path) => {
+      dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [path] })) as typeof dialog.showOpenDialog
+    }, wav)
+    await win.getByTestId('import').first().click()
+    await expect(win.getByTestId('song-title')).toHaveText('Cover de prueba', { timeout: 30000 })
+    const bpm = Number(await win.getByTestId('song-bpm').textContent())
+    expect(Math.abs(bpm - 100)).toBeLessThan(1)
+    await expect(win.getByTestId('beatmap-list').locator('li')).toHaveCount(1)
+    await win.screenshot({ path: `${SHOTS}/02-biblioteca.png` })
+
+    // Editor
+    await win.getByTestId('open-beatmap').click()
+    await expect(win.getByTestId('editor')).toBeVisible({ timeout: 30000 })
+    await expect(win.getByTestId('bpm-chip')).toContainText('BPM · 1-2-3-4')
+
+    const press = async (key: string, times = 1) => {
+      for (let i = 0; i < times; i++) await win.keyboard.press(key)
+    }
+    await win.getByTestId('timeline').click({ position: { x: 5, y: 10 } })
+    await press('ArrowRight', 9) // inicio + 8 pulsos
+    await press('c')
+    await press('ArrowRight', 8)
+    await press('s')
+    await win.getByTestId('instrument-select').selectOption('charango')
+    await win.getByTestId('timeline').click({ position: { x: 5, y: 10 } })
+    await press('Escape')
+    await press('ArrowRight', 26)
+    await press('e')
+    await press('Escape')
+    await expect(win.getByTestId('marker-list').locator('li')).toHaveCount(3)
+    await expect(win.getByTestId('marker-list')).toContainText('Solo de charango')
+
+    await win.getByTestId('count-select').selectOption('3')
+    await expect(win.getByTestId('bpm-chip')).toContainText('1-2-3')
+    await expect(win.getByTestId('save-state')).toHaveText('Guardado', { timeout: 10000 })
+    await win.getByTestId('timeline').click({ position: { x: 600, y: 60 } })
+    await win.screenshot({ path: `${SHOTS}/03-editor.png` })
+
+    // Cuenta regresiva de 5 s
+    await win.getByTestId('play-countdown').click()
+    await expect(win.getByTestId('countdown')).toBeVisible()
+    await win.waitForTimeout(1500)
+    await win.screenshot({ path: `${SHOTS}/04-cuenta-regresiva.png` })
+    await expect(win.getByTestId('countdown')).toBeHidden({ timeout: 8000 })
+    await expect(win.getByTestId('beat-counter').locator('span.on')).toHaveCount(1, { timeout: 3000 })
+    await win.waitForTimeout(3500)
+    await win.screenshot({ path: `${SHOTS}/05-reproduciendo.png` })
+    await win.keyboard.press(' ')
+
+    await win.getByRole('button', { name: '← Biblioteca' }).click()
+    await expect(win.getByTestId('beatmap-list')).toContainText('3 marcadores')
+  } finally {
+    await app.close()
+  }
+
+  // Los datos persisten en el PostgreSQL embebido tras reiniciar la app.
+  ;({ app, win } = await launch(dataDir))
+  try {
+    await expect(win.getByTestId('song-title')).toHaveText('Cover de prueba', { timeout: 30000 })
+    await expect(win.getByTestId('beatmap-list')).toContainText('3 marcadores')
+  } finally {
+    await app.close()
+    await rm(dataDir, { recursive: true, force: true })
+  }
+})
