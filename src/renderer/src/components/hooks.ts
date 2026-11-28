@@ -8,7 +8,7 @@ const noop = () => () => {}
 export function usePlaybackState(pb: PlaybackController | null) {
   const key = useSyncExternalStore(
     pb ? (fn) => pb.subscribe(fn) : noop,
-    () => (pb ? `${pb.isPlaying}|${pb.isMarkingStart}|${pb.announcement?.markerId ?? ''}` : 'false|false|')
+    () => (pb ? `${pb.isPlaying}|${pb.isMarkingStart}|${pb.announcement?.markerId ?? ''}|${pb.announcement?.count ?? ''}` : 'false|false||')
   )
   const [playing, marking, announced] = key.split('|')
   return { playing: playing === 'true', marking: marking === 'true', announcement: announced ? pb?.announcement ?? null : null }

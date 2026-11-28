@@ -1,4 +1,5 @@
 import type { Beatmap } from '@shared/domain/Beatmap'
+import { countInBeats } from '@shared/domain/countIn'
 import type { Marker } from '@shared/domain/types'
 import { AudioEngine } from './AudioEngine'
 import { BotAnnouncer } from './BotAnnouncer'
@@ -8,12 +9,16 @@ import { Metronome } from './Metronome'
 export const ANNOUNCE_LEAD_BEATS = 2
 const LOOKAHEAD_MS = 200
 const TICK_MS = 25
+/** La voz del sistema tarda un poco en empezar a sonar: el número se pide un poco antes del pulso. */
+const SPEECH_EARLY_MS = 60
 
 export interface Announcement {
   markerId: string
   text: string
   /** Momento real de la sección (no el del aviso). */
   startMs: number
+  /** Número del conteo que está diciendo el bot (1, 2, 3, 4), si la sección tiene conteo. */
+  count?: number
 }
 
 /**
@@ -125,6 +130,7 @@ export class PlaybackController {
   private async countdownThenPlay(fromMs: number, leadInMs: number): Promise<void> {
     this.reset()
     if (this.engine.ctx.state === 'suspended') await this.engine.ctx.resume()
+    this.syncMetronome(this.getBeatmap())
     const lead = leadInMs / 1000
     const t0 = this.engine.ctx.currentTime + 0.1
     for (let i = 0; i < Math.round(lead); i++) this.metronome.click(t0 + i, i === 0 ? 'accent' : 'count')
@@ -166,7 +172,7 @@ export class PlaybackController {
     const grid = b.beatGrid()
 
     // Metrónomo
-    this.metronome.volume = b.metronome.volume
+    this.syncMetronome(b)
     const until = now + LOOKAHEAD_MS * this.engine.playbackRate
     if (until > this.scheduledUntilMs) {
       if (b.metronome.enabled && !this.markingStart) {
@@ -179,14 +185,26 @@ export class PlaybackController {
       this.scheduledUntilMs = until
     }
 
-    // Bot: avisa ANNOUNCE_LEAD_BEATS pulsos antes de cada sección.
+    // Bot: avisa ANNOUNCE_LEAD_BEATS pulsos antes de cada sección. Si la sección tiene conteo,
+    // avisa un compás antes y luego cuenta "uno, dos, tres, cuatro" en los pulsos previos.
+    const crossed = (at: number) => at > this.lastTickMs && at <= now
+    const early = SPEECH_EARLY_MS * this.engine.playbackRate
     for (const m of b.markers) {
-      if (!m.announce) continue
-      const at = m.startMs - grid.intervalAt(m.startMs) * ANNOUNCE_LEAD_BEATS
-      if (at > this.lastTickMs && at <= now) {
-        const text = this.announcementFor(m)
-        this.announcement = { markerId: m.id, text, startMs: m.startMs }
-        this.announcer.announce(text)
+      const count = m.countIn ? countInBeats(grid, m.startMs) : []
+      if (m.announce) {
+        const at = m.startMs - grid.intervalAt(m.startMs) * (ANNOUNCE_LEAD_BEATS + count.length)
+        if (crossed(at)) {
+          const text = this.announcementFor(m)
+          this.announcement = { markerId: m.id, text, startMs: m.startMs }
+          this.announcer.announce(text)
+          this.emit()
+        }
+      }
+      for (const c of count) {
+        if (!crossed(c.timeMs - early)) continue
+        const text = m.announce ? this.announcementFor(m) : `Conteo: ${m.label}`
+        this.announcement = { markerId: m.id, text, startMs: m.startMs, count: c.number }
+        this.announcer.count(c.word)
         this.emit()
       }
     }
@@ -195,6 +213,12 @@ export class PlaybackController {
       this.emit()
     }
     this.lastTickMs = now
+  }
+
+  private syncMetronome(b: Beatmap | null): void {
+    if (!b) return
+    this.metronome.volume = b.metronome.volume
+    this.metronome.sound = b.metronome.sound ?? 'electronico'
   }
 
   private emit(): void {

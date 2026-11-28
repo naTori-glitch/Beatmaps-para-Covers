@@ -103,3 +103,67 @@ test('flujo completo: importar, detectar BPM, editar, cuenta regresiva y persist
     await rm(dataDir, { recursive: true, force: true })
   }
 })
+
+test('metrónomo al 300 %, tipo de sonido y conteo 1-2-3-4 del bot antes del coro', async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'bpc-e2e-'))
+  // 100 BPM (un pulso cada 600 ms), la música empieza en 2,0 s.
+  const { samples, sampleRate } = synthClicks({ bpm: 100, startMs: 2000, durationS: 20, accentEvery: 4 })
+  const wav = join(dataDir, 'Grupo Andino - Conteo.wav')
+  await writeFile(wav, encodeWav(samples, sampleRate))
+
+  const { app, win } = await launch(dataDir)
+  try {
+    await app.evaluate(({ dialog }, path) => {
+      dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [path] })) as typeof dialog.showOpenDialog
+    }, wav)
+    await win.getByTestId('import').first().click()
+    await expect(win.getByTestId('song-title')).toHaveText('Conteo', { timeout: 30000 })
+    await win.getByTestId('open-beatmap').click()
+    await expect(win.getByTestId('editor')).toBeVisible({ timeout: 30000 })
+
+    // Volumen hasta 300 % y sonido de madera
+    await win.getByTestId('click-sound').selectOption('madera')
+    await win.getByTestId('click-volume').fill('3')
+    await expect(win.getByTestId('beatmap-props')).toContainText('300 %')
+
+    // Coro 8 pulsos después del inicio (6,8 s) y atajo N para el conteo
+    await win.getByTestId('timeline').click({ position: { x: 5, y: 10 } })
+    for (let i = 0; i < 9; i++) await win.keyboard.press('ArrowRight')
+    await win.keyboard.press('c')
+    await win.keyboard.press('n')
+    await expect(win.getByTestId('count-in-toggle')).toBeChecked()
+    await expect(win.getByTestId('marker-list')).toContainText('1-2-3-4')
+    await expect(win.getByTestId('save-state')).toHaveText('Guardado', { timeout: 10000 })
+
+    // Reproducir desde el principio: el bot cuenta 1, 2, 3, 4 justo antes del coro
+    await win.keyboard.press('Escape')
+    await win.keyboard.press('Home')
+    await win.keyboard.press(' ')
+    const seen = new Set<string>()
+    let announced = ''
+    const deadline = Date.now() + 9000
+    while (Date.now() < deadline && seen.size < 4) {
+      const el = win.getByTestId('count-in')
+      if (await el.isVisible().catch(() => false)) {
+        seen.add((await el.textContent()) ?? '')
+        announced = (await win.getByTestId('announcement').textContent().catch(() => '')) ?? ''
+      }
+      await win.waitForTimeout(50)
+    }
+    await win.screenshot({ path: `${SHOTS}/06-conteo-bot.png` })
+    await win.keyboard.press(' ')
+    expect([...seen].sort()).toEqual(['1', '2', '3', '4'])
+    expect(announced).toContain('Coro')
+
+    // Los ajustes se guardan con el beatmap
+    await win.getByRole('button', { name: '← Biblioteca' }).click()
+    await win.getByTestId('open-beatmap').click()
+    await expect(win.getByTestId('editor')).toBeVisible({ timeout: 30000 })
+    await expect(win.getByTestId('click-sound')).toHaveValue('madera')
+    await expect(win.getByTestId('click-volume')).toHaveValue('3')
+    await expect(win.getByTestId('marker-list')).toContainText('1-2-3-4')
+  } finally {
+    await app.close()
+    await rm(dataDir, { recursive: true, force: true })
+  }
+})

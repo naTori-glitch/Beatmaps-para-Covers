@@ -1,5 +1,5 @@
 import { MAX_BPM, MIN_BPM } from './Beatmap'
-import { laneOf, MARKER_TYPES, type BeatmapData } from './types'
+import { CLICK_SOUNDS, laneOf, MARKER_TYPES, MAX_METRONOME_VOLUME, type BeatmapData } from './types'
 
 export interface ValidationError {
   path: string
@@ -8,6 +8,7 @@ export interface ValidationError {
 
 const MAX_MARKERS = 5000
 const VALID_TYPES = new Set(MARKER_TYPES.map((t) => t.type))
+const VALID_SOUNDS = new Set(CLICK_SOUNDS.map((c) => c.sound))
 
 /** Reglas RF-18 y RF-23: se ejecutan en el main antes de guardar. */
 export class BeatmapValidator {
@@ -33,6 +34,10 @@ export class BeatmapValidator {
     if (data.timingPoints[0] && data.timingPoints[0].timeMs !== timing.songStartMs) {
       add('timingPoints[0].timeMs', 'El primer timing point debe coincidir con el inicio')
     }
+
+    const { volume, sound } = data.metronome
+    if (!(volume >= 0 && volume <= MAX_METRONOME_VOLUME)) add('metronome.volume', `El volumen del metrónomo debe estar entre 0 % y ${MAX_METRONOME_VOLUME * 100} %`)
+    if (sound !== undefined && !VALID_SOUNDS.has(sound)) add('metronome.sound', `Sonido de metrónomo desconocido: ${sound}`)
 
     if (data.markers.length > MAX_MARKERS) add('markers', `Máximo ${MAX_MARKERS} marcadores por beatmap`)
 

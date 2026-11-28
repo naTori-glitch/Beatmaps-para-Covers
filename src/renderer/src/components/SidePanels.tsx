@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { MARKER_TYPES } from '@shared/domain/types'
+import { countInLabel } from '@shared/domain/countIn'
 import { useEditor } from '../editor/editorStore'
 import { addMarkerAt, seekTo } from '../editor/actions'
 import { formatMs, markerColor, markerTypeInfo } from '../lib/format'
@@ -38,6 +39,7 @@ function AddSection() {
 export function MarkerList() {
   const { beatmap, instruments, selectedId, select } = useEditor()
   if (!beatmap) return null
+  const grid = beatmap.beatGrid()
   return (
     <div className="panel">
       <h3>Secciones y solos <span className="count">{beatmap.markers.length}</span></h3>
@@ -61,6 +63,7 @@ export function MarkerList() {
               <span className="type">{markerTypeInfo(m.type).label}</span>
               <span className="time">{formatMs(m.startMs, false)}–{formatMs(m.endMs, false)}</span>
               {m.announce && <span title="El bot lo anuncia">🔊</span>}
+              {m.countIn && <span className="chip count-chip" title="El bot cuenta antes de empezar">{countInLabel(grid, m.startMs)}</span>}
             </li>
           ))}
         </ul>

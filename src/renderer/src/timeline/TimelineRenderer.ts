@@ -1,5 +1,6 @@
 import type { WaveformPeaks } from '@shared/analysis/waveform'
 import type { Beatmap } from '@shared/domain/Beatmap'
+import { countInLabel } from '@shared/domain/countIn'
 import { laneOf, type Instrument, type Lane } from '@shared/domain/types'
 import { formatMs, markerColor } from '../lib/format'
 
@@ -253,9 +254,11 @@ export class TimelineRenderer {
       g.fillStyle = '#15131f'
       g.font = '700 12px "Segoe UI", sans-serif'
       g.fillText(m.label, x0 + 8, y + h / 2 + 4)
-      if (m.announce) {
-        g.font = '11px "Segoe UI", sans-serif'
-        g.fillText('🔊', x0 + 8 + g.measureText(m.label).width + 18, y + h / 2 + 4)
+      const badges = `${m.announce ? '🔊' : ''}${m.countIn ? ` ${countInLabel(s.beatmap.beatGrid(), m.startMs)}` : ''}`
+      if (badges) {
+        const after = x0 + 8 + g.measureText(m.label).width + 18
+        g.font = '700 11px "Segoe UI", sans-serif'
+        g.fillText(badges, after, y + h / 2 + 4)
       }
       g.restore()
     }

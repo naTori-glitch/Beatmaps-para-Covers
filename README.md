@@ -13,11 +13,13 @@ Aplicación de escritorio para preparar y ensayar covers: importas una canción 
 | Importar canción (MP3, WAV, OGG, FLAC, M4A) | Biblioteca → **+ Importar canción** |
 | Detección automática de BPM e inicio | Al importar; se puede **re-analizar** |
 | Metrónomo con conteo 1-2-3 / 1-2-3-4 | Panel *Tempo y metrónomo* → *Conteo del bot* |
+| Volumen del tic hasta 300 % y 6 sonidos (electrónico, beep suave, madera, cencerro, baqueta, campana) | Panel *Metrónomo* → *Sonido del tic* y **▶ Probar** |
 | Cuenta regresiva de 5 s y reproducción desde el inicio | **▶ 5 s** o <kbd>Enter</kbd> |
 | Marcar el inicio de la canción | **Marcar inicio**: 5 s para prepararse, luego <kbd>I</kbd> cuando empieza la música |
 | Coros, estrofas, puentes, solos | Botón **Agregar sección +** (debajo de la lista), <kbd>C</kbd> <kbd>E</kbd> <kbd>P</kbd> <kbd>S</kbd> o doble clic en un carril |
 | Solos por instrumento (andinos y generales) | Seleccionar el solo → *Instrumento* |
 | El bot anuncia las secciones (2 pulsos antes) | Casilla **Bot**; texto personalizable por marcador |
+| El bot cuenta «uno, dos, tres, cuatro» antes de una sección | <kbd>N</kbd> sobre el marcador seleccionado (o la próxima sección), o la casilla *El bot cuenta antes de empezar* |
 | Ajuste fino: BPM ÷2 ×2, offset, tempo por toques | Panel de tempo; <kbd>B</kbd> para marcar el pulso con toques |
 | Cambios de tempo a mitad de canción | **+ Cambio de tempo en el cabezal** |
 | Deshacer / rehacer | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> |

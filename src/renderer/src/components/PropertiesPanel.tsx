@@ -1,4 +1,4 @@
-import { MARKER_TYPES, type Instrument, type Marker, type MarkerType } from '@shared/domain/types'
+import { CLICK_SOUNDS, MARKER_TYPES, MAX_METRONOME_VOLUME, type ClickSound, type Instrument, type Marker, type MarkerType } from '@shared/domain/types'
 import { cmd } from '@shared/editor/commands'
 import { currentTime, seekTo, snapTime } from '../editor/actions'
 import { useEditor } from '../editor/editorStore'
@@ -72,6 +72,10 @@ function MarkerProps({ m }: { m: Marker }) {
         <input type="checkbox" checked={m.announce} onChange={(e) => update({ announce: e.target.checked })} />
         El bot anuncia esta sección
       </label>
+      <label className="check">
+        <input type="checkbox" data-testid="count-in-toggle" checked={!!m.countIn} onChange={(e) => update({ countIn: e.target.checked })} />
+        El bot cuenta antes de empezar (atajo <kbd>N</kbd>)
+      </label>
       {m.announce && (
         <label>Texto del anuncio
           <input
@@ -90,10 +94,12 @@ function MarkerProps({ m }: { m: Marker }) {
 }
 
 function BeatmapProps() {
-  const { beatmap, run, song } = useEditor()
+  const { beatmap, run, song, playback } = useEditor()
   if (!beatmap) return null
   const t = beatmap.timing
   const candidates = song?.analysis?.candidates ?? []
+  const { volume } = beatmap.metronome
+  const sound = beatmap.metronome.sound ?? 'electronico'
 
   return (
     <div className="props" data-testid="beatmap-props">
@@ -156,8 +162,40 @@ function BeatmapProps() {
           </select>
         </label>
       </div>
+      <div className="row2">
+        <label>Sonido del tic
+          <select
+            data-testid="click-sound"
+            value={sound}
+            onChange={(e) => {
+              const next = e.target.value as ClickSound
+              run(cmd.setMetronome({ sound: next }))
+              void playback?.metronome.preview(next, volume)
+            }}
+          >
+            {CLICK_SOUNDS.map((c) => (
+              <option key={c.sound} value={c.sound}>{c.label}</option>
+            ))}
+          </select>
+        </label>
+        <label>&nbsp;
+          <button onClick={() => void playback?.metronome.preview(sound, volume)}>▶ Probar</button>
+        </label>
+      </div>
       <label>Volumen del clic
-        <input type="range" min={0} max={1} step={0.05} value={beatmap.metronome.volume} onChange={(e) => run(cmd.setMetronome({ volume: Number(e.target.value) }, 'metro-volume'))} />
+        <div className="volume-row">
+          <input
+            type="range"
+            data-testid="click-volume"
+            min={0}
+            max={MAX_METRONOME_VOLUME}
+            step={0.05}
+            value={volume}
+            onChange={(e) => run(cmd.setMetronome({ volume: Number(e.target.value) }, 'metro-volume'))}
+            onPointerUp={(e) => void playback?.metronome.preview(sound, Number(e.currentTarget.value))}
+          />
+          <output className={volume > 1 ? 'loud' : ''}>{Math.round(volume * 100)} %</output>
+        </div>
       </label>
       <h3>Cambios de tempo</h3>
       <div className="row-buttons">

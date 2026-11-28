@@ -14,12 +14,22 @@ export class BotAnnouncer {
   }
 
   announce(text: string): void {
+    this.say(text, 1.1)
+  }
+
+  /** Un número del conteo: más rápido y fuerte, para que caiga encima del pulso. */
+  count(word: string): void {
+    this.say(word, 1.6)
+  }
+
+  private say(text: string, rate: number): void {
     if (!this.enabled || typeof speechSynthesis === 'undefined') return
+    // Corta lo anterior: si algo va atrasado, el siguiente número sale a tiempo igualmente.
     speechSynthesis.cancel()
     const u = new SpeechSynthesisUtterance(text)
     if (this.voice) u.voice = this.voice
     u.lang = this.voice?.lang ?? 'es-ES'
-    u.rate = 1.1
+    u.rate = rate
     speechSynthesis.speak(u)
   }
 

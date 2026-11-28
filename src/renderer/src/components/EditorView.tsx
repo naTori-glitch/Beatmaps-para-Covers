@@ -62,6 +62,9 @@ function Overlays() {
       {announcement && (
         <div className="announce" data-testid="announcement">
           <span className="bot">BOT</span> {announcement.text}
+          {announcement.count !== undefined && (
+            <span className="count-in" key={announcement.count} data-testid="count-in">{announcement.count}</span>
+          )}
         </div>
       )}
     </>
@@ -139,6 +142,7 @@ function useShortcuts() {
         s: () => A.addMarkerAt('solo'),
         e: () => A.addMarkerAt('estrofa'),
         p: () => A.addMarkerAt('puente'),
+        n: A.toggleCountIn,
         b: A.tapTempo,
         delete: A.deleteSelected,
         backspace: A.deleteSelected,
@@ -238,6 +242,7 @@ export function EditorView({ songId, beatmapId, onBack }: { songId: string; beat
         <span><kbd>S</kbd> solo</span>
         <span><kbd>E</kbd> estrofa</span>
         <span><kbd>P</kbd> puente</span>
+        <span><kbd>N</kbd> conteo 1-2-3-4 del bot</span>
         <span><kbd>B</kbd> tempo por toques</span>
         <span><kbd>← →</kbd> pulso</span>
         <span><kbd>Ctrl</kbd>+rueda zoom</span>

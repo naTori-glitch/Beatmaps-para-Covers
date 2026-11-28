@@ -46,6 +46,8 @@ export interface Marker {
   instrument?: string
   announce: boolean
   announceText?: string
+  /** El bot cuenta en voz alta los tiempos del compás ("uno, dos, tres, cuatro") justo antes de la sección. */
+  countIn?: boolean
 }
 
 export interface TimingPoint {
@@ -64,9 +66,26 @@ export interface TimingConfig {
   bpmSource: 'auto' | 'manual'
 }
 
+export type ClickSound = 'electronico' | 'suave' | 'madera' | 'cencerro' | 'baqueta' | 'campana'
+
+export const CLICK_SOUNDS: { sound: ClickSound; label: string }[] = [
+  { sound: 'electronico', label: 'Electrónico' },
+  { sound: 'suave', label: 'Beep suave' },
+  { sound: 'madera', label: 'Bloque de madera' },
+  { sound: 'cencerro', label: 'Cencerro' },
+  { sound: 'baqueta', label: 'Baqueta (aro)' },
+  { sound: 'campana', label: 'Campana' }
+]
+
+/** Volumen máximo del metrónomo: 3 = 300 %. */
+export const MAX_METRONOME_VOLUME = 3
+
 export interface MetronomeSettings {
   enabled: boolean
+  /** 0 a 3 (0 % a 300 %). */
   volume: number
+  /** Tipo de sonido del tic. Los beatmaps antiguos no lo tienen: se usa "electronico". */
+  sound?: ClickSound
   /** 1 = negras, 2 = corcheas, 4 = semicorcheas. */
   subdivision: 1 | 2 | 4
 }

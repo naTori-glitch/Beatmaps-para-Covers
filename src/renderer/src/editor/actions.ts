@@ -1,3 +1,4 @@
+import { countInLabel } from '@shared/domain/countIn'
 import { newId } from '@shared/domain/ids'
 import type { MarkerType } from '@shared/domain/types'
 import { cmd } from '@shared/editor/commands'
@@ -44,6 +45,28 @@ export function addMarkerAt(type: MarkerType, ms = currentTime()): void {
 function lastSoloInstrument(): string {
   const solos = st().beatmap?.markers.filter((m) => m.type === 'solo' && m.instrument) ?? []
   return solos[solos.length - 1]?.instrument ?? 'quena'
+}
+
+/**
+ * Activa o quita el conteo "1-2-3-4" del bot en el marcador seleccionado. Sin selección, usa la
+ * próxima sección que empieza a partir del cabezal.
+ */
+export function toggleCountIn(): void {
+  const s = st()
+  const b = s.beatmap
+  if (!b) return
+  const now = currentTime()
+  const m = s.selectedId
+    ? b.marker(s.selectedId)
+    : [...b.markers].filter((x) => x.startMs >= now - 50).sort((x, y) => x.startMs - y.startMs)[0]
+  if (!m) {
+    s.notify('No hay ninguna sección después del cabezal: crea o selecciona un marcador')
+    return
+  }
+  const countIn = !m.countIn
+  s.run(cmd.updateMarker(m.id, { countIn }))
+  s.select(m.id)
+  s.notify(countIn ? `El bot contará ${countInLabel(b.beatGrid(), m.startMs)} antes de "${m.label}"` : `Sin conteo antes de "${m.label}"`)
 }
 
 export function deleteSelected(): void {

@@ -1,6 +1,7 @@
 import { BeatGrid } from './BeatGrid'
 import { newId } from './ids'
 import {
+  MAX_METRONOME_VOLUME,
   SCHEMA_VERSION,
   type AnalysisResult,
   type BeatmapData,
@@ -38,7 +39,7 @@ export class Beatmap {
       name,
       timing: { leadInMs: LEAD_IN_MS, songStartMs, offsetMs: 0, bpmSource: analysis ? 'auto' : 'manual' },
       timingPoints: [{ timeMs: songStartMs, bpm, beatsPerBar: 4 }],
-      metronome: { enabled: true, volume: 0.7, subdivision: 1 },
+      metronome: { enabled: true, volume: 0.7, subdivision: 1, sound: 'electronico' },
       markers: []
     })
   }
@@ -105,7 +106,9 @@ export class Beatmap {
   }
 
   setMetronome(patch: Partial<MetronomeSettings>): Beatmap {
-    return this.with({ metronome: { ...this.data.metronome, ...patch } })
+    const next = { ...this.data.metronome, ...patch }
+    next.volume = Math.max(0, Math.min(MAX_METRONOME_VOLUME, Number.isFinite(next.volume) ? next.volume : 0.7))
+    return this.with({ metronome: next })
   }
 
   /** Cambio de tempo a mitad de canción (RF-10). Reemplaza uno existente en el mismo instante. */

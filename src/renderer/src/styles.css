@@ -163,6 +163,11 @@ h3 { margin: 4px 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform:
 }
 .announce .bot { background: var(--cyan); color: #0e1a24; border-radius: 6px; padding: 1px 7px; font-size: 12px; margin-right: 6px; vertical-align: middle; }
 @keyframes slide { from { transform: translate(40px, -50%); opacity: 0; } }
+.announce .count-in { display: inline-block; margin-left: 12px; min-width: 1.2em; text-align: center; font-size: 34px; line-height: 1; color: var(--cyan); vertical-align: middle; animation: pop 0.3s ease-out; }
+.volume-row { display: flex; align-items: center; gap: 10px; }
+.volume-row input[type='range'] { flex: 1; }
+.volume-row output { min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+.volume-row output.loud { color: var(--cyan); }
 
 .timeline { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); line-height: 0; }
 .timeline canvas { display: block; touch-action: none; }
@@ -181,6 +186,7 @@ h3 { margin: 4px 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform:
 .number-field .suffix { color: var(--muted); font-size: 12px; }
 .chip { display: inline-block; align-self: flex-start; border-radius: 8px; padding: 0 6px; font-size: 10px; text-transform: uppercase; }
 .chip.auto { background: rgba(102, 204, 255, 0.2); color: var(--cyan); }
+.chip.count-chip { align-self: center; white-space: nowrap; background: rgba(102, 204, 255, 0.2); color: var(--cyan); }
 .chip.manual { background: rgba(255, 209, 102, 0.2); color: var(--yellow); }
 
 .marker-list, .version-list, .tempo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
