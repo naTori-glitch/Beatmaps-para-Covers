@@ -1,0 +1,22 @@
+appId: com.beatmapsparacovers.app
+productName: Beatmaps para Covers
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+asarUnpack:
+  - node_modules/@electric-sql/pglite/**
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: Beatmaps-para-Covers-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Beatmaps para Covers

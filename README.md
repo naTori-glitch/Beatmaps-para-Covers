@@ -48,6 +48,16 @@ npm run dev
 
 > **npm 11 o superior:** si `npm install` avisa de *install scripts* bloqueados, ejecuta `npm install-scripts approve electron esbuild` y luego `npm rebuild electron esbuild`. Electron necesita su script para descargar el binario.
 
+### Crear el ejecutable de Windows (.exe)
+
+```powershell
+npm run dist
+```
+
+Genera `dist/Beatmaps-para-Covers-Setup-<versión>.exe`, un instalador que crea accesos directos en el escritorio y en el menú Inicio. Si solo quieres la carpeta lista para abrir sin instalar, usa `npm run dist:dir` y abre `dist/win-unpacked/Beatmaps para Covers.exe`.
+
+> **Error «Cannot create symbolic link» al empaquetar:** `electron-builder` intenta extraer herramientas de macOS que no hacen falta en Windows. Activa el *Modo de desarrollador* de Windows (Configuración → Sistema → Para programadores) o ejecuta la terminal como administrador una vez.
+
 ## Base de datos: PostgreSQL + JSONB
 
 - **Por defecto:** PostgreSQL embebido en la carpeta de datos de la app (`%APPDATA%\Beatmaps para Covers\pgdata` en Windows).
