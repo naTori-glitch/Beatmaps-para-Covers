@@ -7,3 +7,13 @@ playwright-report/
 .env
 .env.*
 *.tsbuildinfo
+coverage/
+
+# Sistema operativo
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Editores (configuración personal)
+.vscode/
+.idea/
