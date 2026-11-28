@@ -101,6 +101,21 @@ export class BeatGrid {
     }
   }
 
+  /**
+   * Tiempo al avanzar (n > 0) o retroceder (n < 0) n pulsos desde `ms` (flechas del editor).
+   * Usa una tolerancia de 1 ms: un cabezal que está sobre un pulso puede quedar unas
+   * milmillonésimas por debajo por redondeo, y sin tolerancia no avanzaría.
+   */
+  step(ms: number, n: number): number {
+    const TOL = 1
+    const beat = this.beatAt(ms + TOL)
+    const interval = this.intervalAt(ms + TOL)
+    if (beat.timeMs > ms + TOL) return n > 0 ? beat.timeMs : ms + interval * n // antes del inicio
+    if (n > 0) return beat.timeMs + interval * n
+    // Hacia atrás: primero al inicio del pulso actual si el cabezal está a mitad de pulso.
+    return ms - beat.timeMs > TOL ? beat.timeMs : beat.timeMs + interval * n
+  }
+
   /** Ajusta un tiempo al pulso o subdivisión más cercana. */
   snap(ms: number, subdivision = 1): number {
     const seg = this.segmentAt(ms)

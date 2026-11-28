@@ -32,6 +32,25 @@ describe('BeatGrid', () => {
     expect(grid.intervalAt(3500)).toBe(1000)
   })
 
+  it('avanza y retrocede pulso a pulso sin quedarse trabado por redondeo', () => {
+    // 100.2 BPM: intervalo con muchos decimales (598.80...), como una canción real.
+    const grid = new BeatGrid([{ timeMs: 1997, bpm: 100.2, beatsPerBar: 4 }])
+    const interval = 60000 / 100.2
+    let t = 0
+    t = grid.step(t, 1)
+    expect(t).toBe(1997) // antes del inicio: primero salta al inicio
+    for (let i = 1; i <= 60; i++) {
+      t = grid.step(t, 1)
+      expect(t).toBeCloseTo(1997 + i * interval, 6)
+    }
+    for (let i = 59; i >= 0; i--) {
+      t = grid.step(t, -1)
+      expect(t).toBeCloseTo(1997 + i * interval, 6)
+    }
+    // A mitad de pulso: retroceder lleva al inicio de ese pulso.
+    expect(grid.step(1997 + 2.5 * interval, -1)).toBeCloseTo(1997 + 2 * interval, 6)
+  })
+
   it('ajusta al pulso más cercano', () => {
     const grid = new BeatGrid([{ timeMs: 100, bpm: 120, beatsPerBar: 4 }])
     expect(grid.snap(840)).toBe(600)

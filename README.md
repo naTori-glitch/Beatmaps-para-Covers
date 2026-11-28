@@ -15,7 +15,7 @@ Aplicación de escritorio para preparar y ensayar covers: importas una canción 
 | Metrónomo con conteo 1-2-3 / 1-2-3-4 | Panel *Tempo y metrónomo* → *Conteo del bot* |
 | Cuenta regresiva de 5 s y reproducción desde el inicio | **▶ 5 s** o <kbd>Enter</kbd> |
 | Marcar el inicio de la canción | **Marcar inicio**: 5 s para prepararse, luego <kbd>I</kbd> cuando empieza la música |
-| Coros, estrofas, puentes, solos | <kbd>C</kbd> <kbd>E</kbd> <kbd>P</kbd> <kbd>S</kbd> o doble clic en un carril |
+| Coros, estrofas, puentes, solos | Botón **Agregar sección +** (debajo de la lista), <kbd>C</kbd> <kbd>E</kbd> <kbd>P</kbd> <kbd>S</kbd> o doble clic en un carril |
 | Solos por instrumento (andinos y generales) | Seleccionar el solo → *Instrumento* |
 | El bot anuncia las secciones (2 pulsos antes) | Casilla **Bot**; texto personalizable por marcador |
 | Ajuste fino: BPM ÷2 ×2, offset, tempo por toques | Panel de tempo; <kbd>B</kbd> para marcar el pulso con toques |

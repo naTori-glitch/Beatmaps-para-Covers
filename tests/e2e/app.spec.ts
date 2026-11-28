@@ -59,6 +59,17 @@ test('flujo completo: importar, detectar BPM, editar, cuenta regresiva y persist
     await expect(win.getByTestId('marker-list').locator('li')).toHaveCount(3)
     await expect(win.getByTestId('marker-list')).toContainText('Solo de charango')
 
+    // Botón "Agregar sección +": un Outro después de la estrofa
+    await press('ArrowRight', 18)
+    await win.getByTestId('add-section').click()
+    await expect(win.getByTestId('add-section-menu').locator('button')).toHaveCount(8)
+    await win.screenshot({ path: `${SHOTS}/03b-agregar-seccion.png` })
+    await win.getByTestId('add-section-menu').getByRole('button', { name: 'Outro' }).click()
+    await expect(win.getByTestId('add-section-menu')).toBeHidden()
+    await expect(win.getByTestId('marker-list').locator('li')).toHaveCount(4)
+    await expect(win.getByTestId('marker-list')).toContainText('Outro')
+    await press('Escape')
+
     await win.getByTestId('count-select').selectOption('3')
     await expect(win.getByTestId('bpm-chip')).toContainText('1-2-3')
     await expect(win.getByTestId('save-state')).toHaveText('Guardado', { timeout: 10000 })
@@ -77,7 +88,7 @@ test('flujo completo: importar, detectar BPM, editar, cuenta regresiva y persist
     await win.keyboard.press(' ')
 
     await win.getByRole('button', { name: '← Biblioteca' }).click()
-    await expect(win.getByTestId('beatmap-list')).toContainText('3 marcadores')
+    await expect(win.getByTestId('beatmap-list')).toContainText('4 marcadores')
   } finally {
     await app.close()
   }
@@ -86,7 +97,7 @@ test('flujo completo: importar, detectar BPM, editar, cuenta regresiva y persist
   ;({ app, win } = await launch(dataDir))
   try {
     await expect(win.getByTestId('song-title')).toHaveText('Cover de prueba', { timeout: 30000 })
-    await expect(win.getByTestId('beatmap-list')).toContainText('3 marcadores')
+    await expect(win.getByTestId('beatmap-list')).toContainText('4 marcadores')
   } finally {
     await app.close()
     await rm(dataDir, { recursive: true, force: true })

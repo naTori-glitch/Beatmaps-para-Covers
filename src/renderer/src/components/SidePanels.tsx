@@ -1,7 +1,39 @@
 import { useState } from 'react'
+import { MARKER_TYPES } from '@shared/domain/types'
 import { useEditor } from '../editor/editorStore'
-import { seekTo } from '../editor/actions'
+import { addMarkerAt, seekTo } from '../editor/actions'
 import { formatMs, markerColor, markerTypeInfo } from '../lib/format'
+
+/** Botón "Agregar sección +": abre un menú con todos los tipos y lo agrega en el cabezal. */
+function AddSection() {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="add-section">
+      <button className="primary add-section-btn" data-testid="add-section" onClick={() => setOpen((o) => !o)}>
+        Agregar sección +
+      </button>
+      {open && (
+        <>
+          <div className="add-section-menu" data-testid="add-section-menu">
+            {MARKER_TYPES.map((t) => (
+              <button
+                key={t.type}
+                onClick={() => {
+                  addMarkerAt(t.type)
+                  setOpen(false)
+                }}
+              >
+                <span className="swatch" style={{ background: t.color }} />
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <p className="muted hint">Se agrega en la posición del cabezal, con 4 compases de duración.</p>
+        </>
+      )}
+    </div>
+  )
+}
 
 export function MarkerList() {
   const { beatmap, instruments, selectedId, select } = useEditor()
@@ -33,6 +65,7 @@ export function MarkerList() {
           ))}
         </ul>
       )}
+      <AddSection />
     </div>
   )
 }

@@ -96,15 +96,7 @@ export function seekTo(ms: number): void {
 export function stepBeats(n: number): void {
   const s = st()
   if (!s.beatmap) return
-  const grid = s.beatmap.beatGrid()
-  const now = currentTime()
-  const beat = grid.beatAt(now)
-  const interval = grid.intervalAt(now)
-  let target: number
-  if (beat.timeMs > now) target = n > 0 ? beat.timeMs : now + interval * n // antes del inicio
-  else if (n > 0) target = beat.timeMs + interval * n
-  else target = now - beat.timeMs > 2 ? beat.timeMs : beat.timeMs + interval * n
-  seekTo(target)
+  seekTo(s.beatmap.beatGrid().step(currentTime(), n))
 }
 
 const taps: number[] = []
