@@ -6,6 +6,7 @@
   --line: #3a3355;
   --text: #ece8ff;
   --muted: #8f87b3;
+  --label: #e4ddff;
   --accent: #ff66aa;
   --accent2: #ff8fc2;
   --cyan: #66ccff;
@@ -68,8 +69,10 @@ kbd {
   font: 600 11px 'Segoe UI', sans-serif;
 }
 .muted { color: var(--muted); }
-label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
-label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--text); font-size: 13px; }
+/* Etiquetas de los campos (BPM, Conteo del bot, Inicio, Offset...): más grandes y claras. */
+label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; color: var(--label); }
+label input, label select { font-weight: 400; font-size: 14px; color: var(--text); }
+label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--text); font-size: 13px; font-weight: 400; }
 h3 { margin: 4px 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; align-items: center; }
 .count { background: var(--panel2); color: var(--text); border-radius: 10px; padding: 0 7px; font-size: 11px; }
 
@@ -176,7 +179,7 @@ h3 { margin: 4px 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform:
 .number-field { display: flex; align-items: center; gap: 6px; }
 .number-field input { width: 100%; }
 .number-field .suffix { color: var(--muted); font-size: 12px; }
-.chip { display: inline-block; border-radius: 8px; padding: 0 6px; font-size: 10px; text-transform: uppercase; }
+.chip { display: inline-block; align-self: flex-start; border-radius: 8px; padding: 0 6px; font-size: 10px; text-transform: uppercase; }
 .chip.auto { background: rgba(102, 204, 255, 0.2); color: var(--cyan); }
 .chip.manual { background: rgba(255, 209, 102, 0.2); color: var(--yellow); }
 
