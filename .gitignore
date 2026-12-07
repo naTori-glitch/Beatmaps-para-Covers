@@ -1,5 +1,4 @@
 node_modules/
-out/
 dist/
 test-results/
 playwright-report/
@@ -16,4 +15,3 @@ desktop.ini
 
 # Editores (configuración personal)
 .vscode/
-.idea/
