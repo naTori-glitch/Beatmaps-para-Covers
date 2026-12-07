@@ -90,8 +90,11 @@ test('flujo completo: importar, detectar BPM, editar, cuenta regresiva y persist
     for (const id of ['pulse-left', 'pulse-right']) {
       const canvas = win.getByTestId(id)
       await expect(canvas).toBeVisible()
-      const colored = await canvas.evaluate((c: HTMLCanvasElement) => {
-        const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data
+      // Las pruebas se compilan sin los tipos del navegador: se describe solo lo que se usa del canvas.
+      type Canvas2D = { width: number; height: number; getContext(t: '2d'): { getImageData(x: number, y: number, w: number, h: number): { data: ArrayLike<number> } } }
+      const colored = await canvas.evaluate((el) => {
+        const c = el as unknown as Canvas2D
+        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
         let n = 0
         for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) n++
         return n
