@@ -1,3 +1,4 @@
+import { MAX_BPM, MIN_BPM } from '@shared/domain/Beatmap'
 import { CLICK_SOUNDS, MARKER_TYPES, MAX_METRONOME_VOLUME, type ClickSound, type Instrument, type Marker, type MarkerType } from '@shared/domain/types'
 import { cmd } from '@shared/editor/commands'
 import { currentTime, seekTo, snapTime } from '../editor/actions'
@@ -109,7 +110,7 @@ function BeatmapProps() {
       </label>
       <div className="row2">
         <label>BPM <span className={`chip ${t.bpmSource}`}>{t.bpmSource === 'auto' ? 'detectado' : 'manual'}</span>
-          <NumberField testId="bpm-input" value={beatmap.bpm} decimals={1} step={0.1} min={20} max={300} onCommit={(v) => run(cmd.setBpm(v))} />
+          <NumberField testId="bpm-input" value={beatmap.bpm} decimals={1} step={0.1} min={MIN_BPM} max={MAX_BPM} onCommit={(v) => run(cmd.setBpm(v))} />
         </label>
         <label>Conteo del bot
           <select data-testid="count-select" value={beatmap.beatsPerBar} onChange={(e) => run(cmd.setBeatsPerBar(Number(e.target.value)))}>
@@ -213,7 +214,7 @@ function BeatmapProps() {
         {beatmap.timingPoints.slice(1).map((tp) => (
           <li key={tp.timeMs}>
             <span>{formatMs(tp.timeMs)}</span>
-            <NumberField value={tp.bpm} decimals={1} step={0.1} min={20} max={300} suffix="BPM" onCommit={(v) => run(cmd.addTempoChange(tp.timeMs, v))} />
+            <NumberField value={tp.bpm} decimals={1} step={0.1} min={MIN_BPM} max={MAX_BPM} suffix="BPM" onCommit={(v) => run(cmd.addTempoChange(tp.timeMs, v))} />
             <button className="danger small" onClick={() => run(cmd.removeTempoChange(tp.timeMs))}>✕</button>
           </li>
         ))}

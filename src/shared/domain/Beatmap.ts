@@ -13,7 +13,7 @@ import {
 
 export const LEAD_IN_MS = 5000
 export const MIN_BPM = 20
-export const MAX_BPM = 300
+export const MAX_BPM = 500
 
 const clampBpm = (bpm: number): number => Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(bpm * 100) / 100))
 const roundMs = (ms: number): number => Math.round(ms)

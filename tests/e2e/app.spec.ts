@@ -175,6 +175,15 @@ test('metrónomo al 300 %, tipo de sonido y conteo 1-2-3-4 del bot antes del cor
     await expect(win.getByTestId('click-sound')).toHaveValue('madera')
     await expect(win.getByTestId('click-volume')).toHaveValue('3')
     await expect(win.getByTestId('marker-list')).toContainText('1-2-3-4')
+
+    // El BPM acepta hasta 500
+    await win.keyboard.press('Escape')
+    await win.getByTestId('bpm-input').fill('450')
+    await win.getByTestId('bpm-input').press('Enter')
+    await expect(win.getByTestId('bpm-chip')).toContainText('450 BPM')
+    await win.getByTestId('bpm-input').fill('900')
+    await win.getByTestId('bpm-input').press('Enter')
+    await expect(win.getByTestId('bpm-chip')).toContainText('500 BPM')
   } finally {
     await app.close()
     await rm(dataDir, { recursive: true, force: true })

@@ -97,8 +97,15 @@ describe('Beatmap', () => {
   })
 
   it('limita el BPM al rango permitido', () => {
-    expect(base().setBpm(1000).bpm).toBe(300)
+    expect(base().setBpm(450).bpm).toBe(450)
+    expect(base().setBpm(1000).bpm).toBe(500)
     expect(base().setBpm(1).bpm).toBe(20)
+  })
+
+  it('permite cambios de tempo de hasta 500 BPM', () => {
+    const b = base().addTempoChange(base().timing.songStartMs + 10000, 480)
+    expect(b.timingPoints.at(-1)?.bpm).toBe(480)
+    expect(base().addTempoChange(base().timing.songStartMs + 10000, 900).timingPoints.at(-1)?.bpm).toBe(500)
   })
 })
 
