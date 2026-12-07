@@ -1,3 +1,5 @@
+import { emptyScore } from '../score/Score'
+import type { ScoreData } from '../score/types'
 import { BeatGrid } from './BeatGrid'
 import { newId } from './ids'
 import {
@@ -14,6 +16,8 @@ import {
 export const LEAD_IN_MS = 5000
 export const MIN_BPM = 20
 export const MAX_BPM = 500
+
+const EMPTY_SCORE: ScoreData = Object.freeze({ tracks: [] }) as ScoreData
 
 const clampBpm = (bpm: number): number => Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(bpm * 100) / 100))
 const roundMs = (ms: number): number => Math.round(ms)
@@ -57,6 +61,14 @@ export class Beatmap {
   /** Modo de conteo del bot: "1-2-3" (3/4) o "1-2-3-4" (4/4). */
   get countMode(): string {
     return Array.from({ length: this.beatsPerBar }, (_, i) => i + 1).join('-')
+  }
+
+  /** Partitura del beatmap (vacía si aún no tiene). */
+  get score(): Readonly<ScoreData> { return this.data.score ?? EMPTY_SCORE }
+
+  /** Cambia la partitura con una operación pura (ver score/Score.ts). */
+  updateScore(fn: (s: ScoreData) => ScoreData): Beatmap {
+    return this.with({ score: fn(this.data.score ?? emptyScore()) })
   }
 
   marker(id: string): Marker | undefined {

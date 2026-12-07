@@ -16,6 +16,10 @@ interface Segment {
   intervalMs: number
   beatsPerBar: number
   barOffset: number
+  /** Pulsos anteriores a este tramo (para convertir pulso ↔ tiempo en la partitura). */
+  beatOffset: number
+  /** Pulsos que tiene el tramo (Infinity en el último). */
+  beatCount: number
 }
 
 const EPS = 1e-6
@@ -32,21 +36,52 @@ export class BeatGrid {
     if (points.length === 0) throw new Error('Se necesita al menos un timing point')
     this.segments = []
     let barOffset = 0
+    let beatOffset = 0
     points.forEach((tp, i) => {
       const startMs = tp.timeMs + offsetMs
       const endMs = i + 1 < points.length ? points[i + 1].timeMs + offsetMs : Number.POSITIVE_INFINITY
       const intervalMs = 60000 / tp.bpm
-      this.segments.push({ startMs, endMs, intervalMs, beatsPerBar: tp.beatsPerBar, barOffset })
+      const beatCount = Number.isFinite(endMs) ? Math.ceil((endMs - startMs) / intervalMs - EPS) : Number.POSITIVE_INFINITY
+      this.segments.push({ startMs, endMs, intervalMs, beatsPerBar: tp.beatsPerBar, barOffset, beatOffset, beatCount })
       if (Number.isFinite(endMs)) {
-        const beats = Math.ceil((endMs - startMs) / intervalMs - EPS)
         // Un cambio de tempo siempre empieza un compás nuevo.
-        barOffset += Math.ceil(beats / tp.beatsPerBar)
+        barOffset += Math.ceil(beatCount / tp.beatsPerBar)
+        beatOffset += beatCount
       }
     })
   }
 
   get startMs(): number {
     return this.segments[0].startMs
+  }
+
+  /**
+   * Tiempo (ms) de una posición en pulsos contada desde el inicio de la canción (0 = primer pulso).
+   * Acepta fracciones (corcheas, semicorcheas...) y respeta los cambios de tempo.
+   */
+  timeAtBeat(beat: number): number {
+    if (beat <= 0) return this.segments[0].startMs + beat * this.segments[0].intervalMs
+    for (const seg of this.segments) {
+      if (beat < seg.beatOffset + seg.beatCount - EPS || !Number.isFinite(seg.beatCount)) {
+        return seg.startMs + (beat - seg.beatOffset) * seg.intervalMs
+      }
+    }
+    const last = this.segments[this.segments.length - 1]
+    return last.startMs + (beat - last.beatOffset) * last.intervalMs
+  }
+
+  /** Posición en pulsos (con decimales) de un instante. Inversa de `timeAtBeat`. */
+  beatAtTime(ms: number): number {
+    const seg = this.segmentAt(ms)
+    if (ms < this.segments[0].startMs) return (ms - this.segments[0].startMs) / this.segments[0].intervalMs
+    return seg.beatOffset + (ms - seg.startMs) / seg.intervalMs
+  }
+
+  /** Inicios de compás (en pulsos) en el rango de pulsos [from, to). */
+  barStartsBetween(fromBeat: number, toBeat: number): { beat: number; bar: number }[] {
+    return this.beatsBetween(this.timeAtBeat(fromBeat) - 1, this.timeAtBeat(toBeat))
+      .filter((b) => b.sub === 0 && b.beatInBar === 1)
+      .map((b) => ({ beat: Math.round(this.beatAtTime(b.timeMs) * 1000) / 1000, bar: b.bar }))
   }
 
   /** Pulsos (y subdivisiones) en el rango [fromMs, toMs). */

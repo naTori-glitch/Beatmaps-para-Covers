@@ -180,6 +180,50 @@ h3 { margin: 4px 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform:
 
 .timeline { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); line-height: 0; }
 .timeline canvas { display: block; touch-action: none; }
+
+/* ---------- Interruptor Línea de tiempo / Partitura ---------- */
+/* La barra superior cabe en una línea: el título se recorta antes que los controles. */
+.topbar { flex-wrap: nowrap; }
+.topbar .title { min-width: 0; }
+.topbar .title strong, .topbar .title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .save-state { min-width: 0; white-space: nowrap; }
+.row-buttons input[type='checkbox'] { flex: none; min-width: 0; }
+.mode-switch { flex: none; }
+.mode-switch { display: flex; background: var(--bg2); border: 1px solid var(--line); border-radius: 20px; padding: 3px; gap: 2px; }
+.mode-switch button { border: 0; background: transparent; border-radius: 16px; padding: 5px 14px; color: var(--muted); font-weight: 600; }
+.mode-switch button.on { background: var(--accent); color: #1a0f18; }
+.mode-switch button:not(.on):hover { background: var(--panel2); color: var(--text); }
+
+/* ---------- Partitura ---------- */
+.score-area { display: flex; flex-direction: column; }
+.track-tabs { display: flex; gap: 6px; align-items: center; padding: 5px 14px; background: rgba(0, 0, 0, 0.3); border-top: 1px solid var(--line); overflow-x: auto; min-height: 36px; }
+.track-tabs button { display: flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 14px; font-size: 12px; white-space: nowrap; }
+.track-tabs button.active { border-color: var(--accent); color: var(--text); background: var(--panel2); box-shadow: inset 0 -2px 0 var(--accent); }
+.track-tabs .swatch, .track-list .swatch, .inst-grid .swatch { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; }
+.track-tabs .count { background: var(--bg2); border-radius: 8px; padding: 0 6px; font-size: 10px; color: var(--muted); }
+.score-canvas canvas { cursor: crosshair; }
+
+.score-bottom h3 { margin-top: 10px; }
+.track-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.track-list li { background: var(--bg2); border-radius: 8px; padding: 7px 9px; cursor: pointer; border: 1px solid transparent; }
+.track-list li.selected { border-color: var(--accent); }
+.track-head { display: flex; align-items: center; gap: 8px; }
+.track-head strong { flex: 1; font-size: 13px; }
+.track-head .muted { font-size: 11px; }
+.track-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; cursor: default; }
+.instrument-picker { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.inst-cat h4 { margin: 4px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cyan); }
+.inst-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.inst-grid button { display: flex; align-items: center; gap: 7px; text-align: left; padding: 5px 8px; font-size: 12px; }
+.value-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.value-grid button { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; padding: 5px 8px; font-size: 12px; text-align: left; }
+.value-grid .glyph { font: 24px/1 'Segoe UI Symbol', 'Noto Music', serif; width: 22px; text-align: center; }
+.piece-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.piece-grid button { text-align: left; font-size: 12px; padding: 5px 8px; }
+.piece-grid .head { display: inline-block; width: 16px; color: var(--cyan); }
+.note-title { font-size: 20px; font-weight: 800; margin-bottom: 2px; }
+.sound-toggle { margin-top: 10px; }
+.notes-panel .hint { font-size: 12px; line-height: 1.7; }
 .shortcuts { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 14px; color: var(--muted); font-size: 12px; background: rgba(0, 0, 0, 0.2); }
 
 .bottom { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; padding: 12px; }

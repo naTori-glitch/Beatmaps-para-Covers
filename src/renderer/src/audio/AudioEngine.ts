@@ -6,6 +6,8 @@ export class AudioEngine {
   readonly ctx: AudioContext
   readonly musicGain: GainNode
   readonly clickGain: GainNode
+  /** Salida de las notas de la partitura (también pasa por el analizador: el gráfico reacciona a ellas). */
+  readonly scoreGain: GainNode
   /** Analiza la música (sin el metrónomo) para el gráfico de pulsaciones. */
   readonly analyser: AnalyserNode
   private buffer: AudioBuffer | null = null
@@ -27,6 +29,9 @@ export class AudioEngine {
     this.musicGain.connect(this.analyser)
     this.analyser.connect(this.ctx.destination)
     this.clickGain.connect(this.ctx.destination)
+    this.scoreGain = this.ctx.createGain()
+    this.scoreGain.gain.value = 0.9
+    this.scoreGain.connect(this.analyser)
   }
 
   async load(bytes: ArrayBuffer): Promise<AudioBuffer> {

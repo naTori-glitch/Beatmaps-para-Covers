@@ -1,3 +1,6 @@
+import { SCORE_INSTRUMENT_KEYS, scoreInstrument } from '../score/instruments'
+import { NOTE_VALUES } from '../score/music'
+import { MAX_NOTES_PER_TRACK, MAX_TRACKS } from '../score/types'
 import { MAX_BPM, MIN_BPM } from './Beatmap'
 import { CLICK_SOUNDS, laneOf, MARKER_TYPES, MAX_METRONOME_VOLUME, type BeatmapData } from './types'
 
@@ -7,6 +10,37 @@ export interface ValidationError {
 }
 
 const MAX_MARKERS = 5000
+const VALID_VALUES = new Set(NOTE_VALUES.map((v) => v.value))
+
+/** Reglas de la partitura (data.score): instrumentos y notas válidos y dentro de los límites. */
+function validateScore(data: BeatmapData, add: (path: string, message: string) => void): void {
+  const score = data.score
+  if (!score) return
+  if (!Array.isArray(score.tracks)) {
+    add('score.tracks', 'La partitura no tiene pistas válidas')
+    return
+  }
+  if (score.tracks.length > MAX_TRACKS) add('score.tracks', `Máximo ${MAX_TRACKS} pistas en la partitura`)
+  score.tracks.forEach((t, i) => {
+    const p = `score.tracks[${i}]`
+    if (!SCORE_INSTRUMENT_KEYS.has(t.instrument)) {
+      add(`${p}.instrument`, `Instrumento de partitura desconocido: ${t.instrument}`)
+      return
+    }
+    const def = scoreInstrument(t.instrument)
+    if (!def.notations.includes(t.notation)) add(`${p}.notation`, `"${t.name}" no admite la notación ${t.notation}`)
+    if (t.notes.length > MAX_NOTES_PER_TRACK) add(`${p}.notes`, `"${t.name}" supera las ${MAX_NOTES_PER_TRACK} notas`)
+    const pieces = new Set((def.pieces ?? []).map((x) => x.key))
+    // Un solo error por pista basta para avisar sin inundar la lista.
+    const bad = t.notes.find((n) => {
+      if (!Number.isFinite(n.beat) || n.beat < 0 || !VALID_VALUES.has(n.value)) return true
+      if (n.rest) return false
+      if (def.pieces) return !n.piece || !pieces.has(n.piece)
+      return n.pitch === undefined || !Number.isInteger(n.pitch) || n.pitch < 0 || n.pitch > 127
+    })
+    if (bad) add(`${p}.notes`, `"${t.name}" tiene una nota inválida en el pulso ${bad.beat}`)
+  })
+}
 const VALID_TYPES = new Set(MARKER_TYPES.map((t) => t.type))
 const VALID_SOUNDS = new Set(CLICK_SOUNDS.map((c) => c.sound))
 
@@ -50,6 +84,8 @@ export class BeatmapValidator {
       if (m.type === 'solo' && !m.instrument) add(`${p}.instrument`, `El solo "${m.label}" necesita un instrumento`)
       if (m.instrument && !this.instrumentKeys.has(m.instrument)) add(`${p}.instrument`, `Instrumento desconocido: ${m.instrument}`)
     })
+
+    validateScore(data, add)
 
     // Sin superposición dentro del mismo carril (secciones / solos).
     for (const lane of ['secciones', 'solos'] as const) {

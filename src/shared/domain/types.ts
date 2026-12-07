@@ -1,4 +1,5 @@
 /** Tipos de datos planos (lo que se guarda en PostgreSQL como JSONB y viaja por IPC). */
+import type { ScoreData } from '../score/types'
 
 export const SCHEMA_VERSION = 1
 
@@ -99,6 +100,8 @@ export interface BeatmapData {
   timingPoints: TimingPoint[]
   metronome: MetronomeSettings
   markers: Marker[]
+  /** Partitura (pistas de instrumentos con sus notas). Los beatmaps antiguos no la tienen. */
+  score?: ScoreData
   createdAt?: string
   updatedAt?: string
 }

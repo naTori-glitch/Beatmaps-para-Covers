@@ -25,6 +25,9 @@ Aplicación de escritorio para preparar y ensayar covers: importas una canción 
 | Deshacer / rehacer | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> |
 | Autoguardado, versiones y restauración | Automático; **Guardar versión** o <kbd>Ctrl</kbd>+<kbd>S</kbd> |
 | Exportar beatmap a JSON | **Exportar** |
+| **Partitura editable** sincronizada con la canción (pentagrama en clave de sol/fa/do, sistema de piano, percusión, tablatura y rítmica) | Interruptor **Línea de tiempo / 𝄞 Partitura** o tecla <kbd>V</kbd>. Ver [docs/PARTITURAS.md](docs/PARTITURAS.md) |
+| Más de 60 instrumentos: batería, guitarras, bajo, timbales, congas, cajón, piano, vientos, voces, andinos (quena, zampoña, charango, bombo legüero...) | Modo partitura → **Agregar instrumento +** |
+| Figuras, puntillos, tresillos, silencios, alteraciones; las notas suenan al reproducir | Paleta de notas; <kbd>A</kbd>–<kbd>G</kbd>, <kbd>2</kbd>–<kbd>7</kbd>, <kbd>0</kbd>, <kbd>X</kbd>, clic en el pentagrama |
 
 | Cuenta regresiva | Reproducción con el bot |
 |---|---|

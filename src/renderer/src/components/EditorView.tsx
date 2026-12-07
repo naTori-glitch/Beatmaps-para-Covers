@@ -7,11 +7,79 @@ import * as A from '../editor/actions'
 import { useEditor, type SaveState } from '../editor/editorStore'
 import { monoSamples, toArrayBuffer } from '../lib/analyzeSong'
 import { announcementText, formatMs } from '../lib/format'
+import { NOTE_VALUES } from '@shared/score/music'
+import * as S from '../score/scoreActions'
+import { useScoreUi } from '../score/scoreStore'
 import { ChromaticPulse } from './ChromaticPulse'
 import { useLiveTime, usePlaybackState } from './hooks'
 import { PropertiesPanel } from './PropertiesPanel'
+import { ScorePalette } from './ScorePalette'
+import { ScoreView } from './ScoreView'
 import { ErrorsPanel, MarkerList, VersionsPanel } from './SidePanels'
 import { Timeline } from './Timeline'
+
+/** Interruptor Línea de tiempo / Partitura (tecla V). */
+function ModeSwitch() {
+  const mode = useScoreUi((s) => s.mode)
+  const setMode = useScoreUi((s) => s.setMode)
+  return (
+    <div className="mode-switch" role="group" aria-label="Vista del editor" title="Cambiar vista (tecla V)">
+      <button data-testid="mode-timeline" className={mode === 'timeline' ? 'on' : ''} onClick={() => setMode('timeline')}>Línea de tiempo</button>
+      <button data-testid="mode-score" className={mode === 'score' ? 'on' : ''} onClick={() => setMode('score')}>𝄞 Partitura</button>
+    </div>
+  )
+}
+
+/** Atajos del modo partitura. Devuelve true si la tecla se usó. */
+function scoreKey(e: KeyboardEvent): boolean {
+  const k = e.key.toLowerCase()
+  const ui = useScoreUi.getState()
+  if (k === 'arrowup' || k === 'arrowdown') {
+    if (!S.selectedNote()) return false
+    S.moveSelected((k === 'arrowup' ? 1 : -1) * (e.ctrlKey ? 12 : 1))
+    return true
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return false
+  if ('abcdefg'.includes(k) && k.length === 1) {
+    S.insertLetter(k)
+    return true
+  }
+  if (/^[0-9]$/.test(k)) {
+    if (S.typeFret(k)) return true
+    if (k === '0') S.insertRestAtCursor()
+    const v = NOTE_VALUES.find((n) => n.key === k)
+    if (v) S.chooseValue(v.value)
+    return true
+  }
+  switch (k) {
+    case 'x':
+      S.insertPieceAtCursor()
+      return true
+    case '.':
+      S.toggleDots()
+      return true
+    case 't':
+      S.toggleTriplet()
+      return true
+    case 'r':
+      ui.setTool({ rest: !ui.rest })
+      return true
+    case 'arrowleft':
+    case 'arrowright':
+      return S.selectNeighbour(k === 'arrowright' ? 1 : -1)
+    case 'delete':
+    case 'backspace':
+      S.deleteSelectedNote()
+      return true
+    case 'escape':
+      ui.selectNote(null)
+      return true
+  }
+  return false
+}
+
+/** En modo partitura solo siguen activas las teclas de reproducción y zoom de la línea de tiempo. */
+const SHARED_KEYS = new Set([' ', 'enter', 'home', '+', '=', '-', 'arrowleft', 'arrowright'])
 
 const SAVE_LABEL: Record<SaveState, string> = {
   saved: 'Guardado',
@@ -83,6 +151,7 @@ function TopBar({ onBack }: { onBack: () => void }) {
         <strong>{s.song.title}</strong>
         <span>{s.song.artist ?? 'Artista desconocido'} · [{s.beatmap.name}]</span>
       </div>
+      <ModeSwitch />
       <div className="transport">
         <button onClick={() => A.seekTo(0)} title="Al principio (Inicio)">⏮</button>
         <button className="play" data-testid="play" onClick={() => void A.togglePlay()} title="Reproducir / pausar (Espacio)">
@@ -134,7 +203,11 @@ function useShortcuts() {
       if (e.ctrlKey && k === 'z') { e.preventDefault(); e.shiftKey ? s.redo() : s.undo(); return }
       if (e.ctrlKey && k === 'y') { e.preventDefault(); s.redo(); return }
       if (e.ctrlKey && k === 's') { e.preventDefault(); void s.saveVersion('Guardado manual'); return }
+      if (k === 'v' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); useScoreUi.getState().toggleMode(); return }
+      const scoreMode = useScoreUi.getState().mode === 'score'
+      if (scoreMode && scoreKey(e)) { e.preventDefault(); return }
       if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (scoreMode && !SHARED_KEYS.has(k)) return
       const actions: Record<string, () => void> = {
         ' ': () => void A.togglePlay(),
         enter: () => void A.playWithCountdown(),
@@ -169,6 +242,7 @@ function useShortcuts() {
 export function EditorView({ songId, beatmapId, onBack }: { songId: string; beatmapId: string; onBack: () => void }) {
   const [status, setStatus] = useState<string | null>('Cargando audio…')
   const ready = useEditor((s) => s.beatmap?.id === beatmapId)
+  const mode = useScoreUi((s) => s.mode)
   useShortcuts()
 
   useEffect(() => {
@@ -205,6 +279,8 @@ export function EditorView({ songId, beatmapId, onBack }: { songId: string; beat
           durationMs: buffer.duration * 1000,
           playback
         })
+        playback.scoreSound = useScoreUi.getState().soundOn
+        useScoreUi.getState().setActiveTrack(data.score?.tracks[0]?.id ?? null)
         setStatus(null)
       } catch (err) {
         setStatus(`Error: ${err instanceof Error ? err.message : String(err)}`)
@@ -235,8 +311,29 @@ export function EditorView({ songId, beatmapId, onBack }: { songId: string; beat
         <LiveDisplay />
         <Overlays />
       </section>
+      {mode === 'score' ? (
+        <>
+          <ScoreView />
+          <div className="shortcuts">
+            <span><kbd>V</kbd> línea de tiempo</span>
+            <span><kbd>Espacio</kbd> reproducir</span>
+            <span><kbd>A</kbd>–<kbd>G</kbd> nota en el cabezal</span>
+            <span><kbd>X</kbd> percusión</span>
+            <span><kbd>0</kbd> silencio</span>
+            <span><kbd>2</kbd>–<kbd>7</kbd> figura</span>
+            <span><kbd>.</kbd> puntillo</span>
+            <span><kbd>T</kbd> tresillo</span>
+            <span><kbd>↑ ↓</kbd> altura</span>
+            <span><kbd>← →</kbd> nota anterior/siguiente</span>
+            <span>Clic derecho: borrar</span>
+          </div>
+          <ScorePalette />
+        </>
+      ) : (
+        <>
       <Timeline />
       <div className="shortcuts">
+        <span><kbd>V</kbd> partitura</span>
         <span><kbd>Espacio</kbd> reproducir</span>
         <span><kbd>Enter</kbd> con cuenta 5 s</span>
         <span><kbd>I</kbd> marcar inicio</span>
@@ -262,6 +359,8 @@ export function EditorView({ songId, beatmapId, onBack }: { songId: string; beat
           <VersionsPanel />
         </div>
       </div>
+        </>
+      )}
     </div>
   )
 }

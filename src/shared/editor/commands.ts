@@ -1,5 +1,6 @@
 import type { Beatmap } from '../domain/Beatmap'
 import type { Marker, MetronomeSettings } from '../domain/types'
+import type { ScoreData } from '../score/types'
 
 /** Una acción de edición que se puede deshacer. */
 export interface Command {
@@ -103,5 +104,8 @@ export const cmd = {
     new BeatmapCommand('Metrónomo', (b) => b.setMetronome(patch), group),
   addTempoChange: (ms: number, bpm: number) => new BeatmapCommand('Cambio de tempo', (b) => b.addTempoChange(ms, bpm)),
   removeTempoChange: (ms: number) => new BeatmapCommand('Quitar cambio de tempo', (b) => b.removeTempoChange(ms)),
-  rename: (name: string, group?: string) => new BeatmapCommand('Renombrar', (b) => b.rename(name), group)
+  rename: (name: string, group?: string) => new BeatmapCommand('Renombrar', (b) => b.rename(name), group),
+  /** Cualquier cambio de la partitura (ver score/Score.ts). Con `group`, los pasos de un arrastre se fusionan. */
+  score: (label: string, fn: (s: ScoreData) => ScoreData, group?: string) =>
+    new BeatmapCommand(label, (b) => b.updateScore(fn), group)
 }

@@ -1,9 +1,13 @@
 import type { Beatmap } from '@shared/domain/Beatmap'
 import { countInBeats } from '@shared/domain/countIn'
 import type { Marker } from '@shared/domain/types'
+import { noteBeats } from '@shared/score/music'
+import { notesStartingBetween } from '@shared/score/Score'
+import { playScoreNote } from '../score/playNote'
 import { AudioEngine } from './AudioEngine'
 import { BotAnnouncer } from './BotAnnouncer'
 import { Metronome } from './Metronome'
+import { NoteSynth } from './NoteSynth'
 
 /** El bot avisa con 2 pulsos de anticipación, para que dé tiempo a reaccionar. */
 export const ANNOUNCE_LEAD_BEATS = 2
@@ -29,6 +33,10 @@ export class PlaybackController {
   readonly engine = new AudioEngine()
   readonly metronome = new Metronome(this.engine.ctx, this.engine.clickGain)
   readonly announcer = new BotAnnouncer()
+  /** Sintetizador de la partitura. */
+  readonly synth = new NoteSynth(this.engine.ctx, this.engine.scoreGain)
+  /** Si las notas de la partitura suenan durante la reproducción. */
+  scoreSound = true
   announcement: Announcement | null = null
   private timer: ReturnType<typeof setInterval> | null = null
   private scheduledUntilMs = 0
@@ -108,6 +116,7 @@ export class PlaybackController {
 
   seek(ms: number): void {
     this.metronome.cancelAll()
+    this.synth.cancelAll()
     this.engine.seek(ms)
     this.scheduledUntilMs = ms
     this.lastTickMs = ms
@@ -116,6 +125,7 @@ export class PlaybackController {
 
   setRate(rate: number): void {
     this.metronome.cancelAll()
+    this.synth.cancelAll()
     this.engine.setRate(rate)
     this.scheduledUntilMs = this.currentMs()
   }
@@ -141,6 +151,7 @@ export class PlaybackController {
 
   private reset(): void {
     this.metronome.cancelAll()
+    this.synth.cancelAll()
     this.announcer.cancel()
     this.countdownEndCtx = 0
     this.markingStart = false
@@ -175,11 +186,24 @@ export class PlaybackController {
     this.syncMetronome(b)
     const until = now + LOOKAHEAD_MS * this.engine.playbackRate
     if (until > this.scheduledUntilMs) {
+      const from = Math.max(this.scheduledUntilMs, now - 5)
       if (b.metronome.enabled && !this.markingStart) {
-        const from = Math.max(this.scheduledUntilMs, now - 5)
         for (const beat of grid.beatsBetween(from, until, b.metronome.subdivision)) {
           const kind = beat.sub > 0 ? 'sub' : beat.beatInBar === 1 ? 'accent' : 'beat'
           this.metronome.click(this.engine.songMsToCtxTime(beat.timeMs), kind)
+        }
+      }
+      // Partitura: cada nota que empieza en esta ventana se programa con su duración real.
+      if (this.scoreSound && !this.markingStart && b.score.tracks.length > 0) {
+        const fromBeat = grid.beatAtTime(from)
+        const toBeat = grid.beatAtTime(until)
+        for (const track of b.score.tracks) {
+          if (track.muted) continue
+          for (const n of notesStartingBetween(track, fromBeat, toBeat)) {
+            const startMs = grid.timeAtBeat(n.beat)
+            const durSec = (grid.timeAtBeat(n.beat + noteBeats(n)) - startMs) / 1000 / this.engine.playbackRate
+            playScoreNote(this.synth, track, n, this.engine.songMsToCtxTime(startMs), durSec)
+          }
         }
       }
       this.scheduledUntilMs = until
