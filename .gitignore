@@ -1,5 +1,3 @@
-node_modules/
-dist/
 test-results/
 playwright-report/
 *.log
@@ -15,3 +13,7 @@ desktop.ini
 
 # Editores (configuración personal)
 .vscode/
+
+# Archivos de más de 100 MB (GitHub no los acepta)
+node_modules/electron/dist/electron.exe
+dist/win-unpacked/Beatmaps para Covers.exe
