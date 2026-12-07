@@ -85,6 +85,19 @@ test('flujo completo: importar, detectar BPM, editar, cuenta regresiva y persist
     await expect(win.getByTestId('beat-counter').locator('span.on')).toHaveCount(1, { timeout: 3000 })
     await win.waitForTimeout(3500)
     await win.screenshot({ path: `${SHOTS}/05-reproduciendo.png` })
+
+    // Gráfico de pulsaciones cromático: los dos lados dibujan líneas de colores mientras suena.
+    for (const id of ['pulse-left', 'pulse-right']) {
+      const canvas = win.getByTestId(id)
+      await expect(canvas).toBeVisible()
+      const colored = await canvas.evaluate((c: HTMLCanvasElement) => {
+        const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data
+        let n = 0
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) n++
+        return n
+      })
+      expect(colored).toBeGreaterThan(500)
+    }
     await win.keyboard.press(' ')
 
     await win.getByRole('button', { name: '← Biblioteca' }).click()

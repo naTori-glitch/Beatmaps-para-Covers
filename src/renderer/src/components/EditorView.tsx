@@ -7,6 +7,7 @@ import * as A from '../editor/actions'
 import { useEditor, type SaveState } from '../editor/editorStore'
 import { monoSamples, toArrayBuffer } from '../lib/analyzeSong'
 import { announcementText, formatMs } from '../lib/format'
+import { ChromaticPulse } from './ChromaticPulse'
 import { useLiveTime, usePlaybackState } from './hooks'
 import { PropertiesPanel } from './PropertiesPanel'
 import { ErrorsPanel, MarkerList, VersionsPanel } from './SidePanels'
@@ -230,6 +231,7 @@ export function EditorView({ songId, beatmapId, onBack }: { songId: string; beat
     <div className="editor" data-testid="editor">
       <TopBar onBack={onBack} />
       <section className="stage">
+        <ChromaticPulse />
         <LiveDisplay />
         <Overlays />
       </section>

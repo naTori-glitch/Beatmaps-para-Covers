@@ -6,6 +6,8 @@ export class AudioEngine {
   readonly ctx: AudioContext
   readonly musicGain: GainNode
   readonly clickGain: GainNode
+  /** Analiza la música (sin el metrónomo) para el gráfico de pulsaciones. */
+  readonly analyser: AnalyserNode
   private buffer: AudioBuffer | null = null
   private source: AudioBufferSourceNode | null = null
   private startCtxTime = 0
@@ -18,7 +20,12 @@ export class AudioEngine {
     this.ctx = new AudioContext({ latencyHint: 'interactive' })
     this.musicGain = this.ctx.createGain()
     this.clickGain = this.ctx.createGain()
-    this.musicGain.connect(this.ctx.destination)
+    this.analyser = this.ctx.createAnalyser()
+    this.analyser.fftSize = 2048
+    this.analyser.smoothingTimeConstant = 0.72
+    // música → analizador → salida (el analizador deja pasar el audio sin cambiarlo)
+    this.musicGain.connect(this.analyser)
+    this.analyser.connect(this.ctx.destination)
     this.clickGain.connect(this.ctx.destination)
   }
 
